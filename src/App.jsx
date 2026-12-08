@@ -18,14 +18,6 @@ const USE_CASES = [
   { id: "night", label: "Night use", blurb: "Big downloads after midnight" },
 ];
 
-const OPERATOR_DOTS = {
-  Dialog: "#FF4F40",
-  Mobitel: "#1E5B97",
-  Hutch: "#FCCA05",
-  Airtel: "#EF8051",
-  SLT: "#91D8BC",
-};
-
 const TAB_LABELS = {
   wifi: "Home WiFi",
 };
@@ -36,19 +28,13 @@ function statusLabel(p) {
   return "Indicative";
 }
 
-function PlanCard({ plan, cheapest, index }) {
+function PlanCard({ plan, cheapest }) {
   const per = perGB(plan);
   const monthly = monthlyCost(plan);
   return (
     <article className={cheapest ? "plan cheapest" : "plan"} id={`plan-${plan.id}`}>
-      <span className="plan-num" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
       <div>
         <div className="plan-head">
-          <span
-            className="op-dot"
-            aria-hidden="true"
-            style={{ background: OPERATOR_DOTS[plan.operator] || "#91D8BC" }}
-          />
           <span className="plan-op">{plan.operator}</span>
           <h3 className="plan-name">{plan.name}</h3>
           {cheapest && <span className="badge">Lowest Rs / GB</span>}
@@ -202,11 +188,11 @@ export default function App() {
   };
 
   return (
-    <div className={`page tab-${tab}`}>
+    <div className="page">
       <div className="wrap">
         <header>
           <p className="kicker">Sri Lanka · Dialog · Mobitel · Hutch · Airtel · SLT</p>
-          <h1>Mobile &amp; broadband, <em>compared.</em></h1>
+          <h1>Mobile &amp; broadband, compared.</h1>
           <p className="intro">
             Mobile data, bundles, fibre and home WiFi plans, ranked by what
             they actually cost per GB.
@@ -219,7 +205,7 @@ export default function App() {
         </header>
 
         <section className="calc" id="calculator" aria-label="Data calculator">
-          <h2>How much data do <em>you</em> need a month?</h2>
+          <h2>How much data do I need a month?</h2>
           <div className="calc-row">
             <div className="calc-field">
               <label htmlFor="gb">
@@ -280,7 +266,7 @@ export default function App() {
             <p className="usecase-blurb">{selectedUseCase?.label}: {useCaseBlurb}</p>
           </div>
           <div className="calc-result">
-            <h3>Cheapest for {gb} GB a month · <em>{selectedUseCase?.label}</em></h3>
+            <h3>Cheapest for {gb} GB a month · {selectedUseCase?.label}</h3>
             {cheapestCalc ? (
               <>
                 <ol className="picks">
@@ -421,8 +407,8 @@ export default function App() {
               </button>
             </div>
           ) : (
-            filtered.map((p, i) => (
-              <PlanCard key={p.id} plan={p} cheapest={p.id === cheapestId} index={i} />
+            filtered.map((p) => (
+              <PlanCard key={p.id} plan={p} cheapest={p.id === cheapestId} />
             ))
           )}
         </section>
