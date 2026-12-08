@@ -41,6 +41,28 @@ const OPERATOR_WORDMARK_CLASS = {
   SLT: "wordmark-slt",
 };
 
+// Site logo — hand-drawn inline SVG, not a raster image. Three ascending
+// bars (light tint, mid, full indigo) with a dot above the tallest bar,
+// suggesting data / signal rising. Text colour uses the CSS variables so
+// it stays readable in dark mode. The standalone file version is
+// public/logo.svg; this inline version is the live header logo.
+function SiteLogo() {
+  return (
+    <a className="site-logo" href="/" aria-label="Sri Lanka Data Plans — home">
+      <svg className="site-logo-mark" viewBox="0 0 40 40" width="40" height="40" aria-hidden="true">
+        <circle cx="32" cy="5" r="3.5" fill="var(--accent)" />
+        <rect x="4" y="26" width="8" height="10" rx="2" fill="var(--accent)" opacity="0.35" />
+        <rect x="16" y="20" width="8" height="16" rx="2" fill="var(--accent)" opacity="0.65" />
+        <rect x="28" y="12" width="8" height="24" rx="2" fill="var(--accent)" />
+      </svg>
+      <span className="site-logo-word">
+        <span className="site-logo-word-a">Sri Lanka</span>{" "}
+        <span className="site-logo-word-b">Data Plans</span>
+      </span>
+    </a>
+  );
+}
+
 function OperatorMark({ operator, size = "row" }) {
   const logo = OPERATOR_LOGOS[operator];
   const wordmarkClass = OPERATOR_WORDMARK_CLASS[operator];
@@ -289,6 +311,7 @@ export default function App() {
     <div className="page">
       <div className="wrap">
         <header>
+          <SiteLogo />
           <h1>Mobile &amp; broadband, compared.</h1>
           <p className="intro">
             Sri Lankan plans, ranked by what they actually cost per GB.
