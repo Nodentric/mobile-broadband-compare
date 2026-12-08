@@ -18,6 +18,10 @@ const USE_CASES = [
   { id: "night", label: "Night use", blurb: "Big downloads after midnight" },
 ];
 
+const TAB_LABELS = {
+  wifi: "Home WiFi",
+};
+
 function statusLabel(p) {
   if (p.status === "verified") return null;
   if (p.status === "reported") return "Reported — verify";
@@ -28,12 +32,12 @@ function PlanCard({ plan, cheapest }) {
   const per = perGB(plan);
   const monthly = monthlyCost(plan);
   return (
-    <article className={cheapest ? "plan cheapest" : "plan"}>
+    <article className={cheapest ? "plan cheapest" : "plan"} id={`plan-${plan.id}`}>
       <div>
         <div className="plan-head">
           <span className="plan-op">{plan.operator}</span>
           <h3 className="plan-name">{plan.name}</h3>
-          {cheapest && <span className="badge">Cheapest</span>}
+          {cheapest && <span className="badge">Lowest Rs / GB</span>}
           {statusLabel(plan) && (
             <span className="badge reported">{statusLabel(plan)}</span>
           )}
@@ -45,14 +49,20 @@ function PlanCard({ plan, cheapest }) {
             {plan.speedUp ? ` / ${plan.speedUp} Mbps up` : ""}
           </p>
         )}
-        {plan.bestFor && <p className="bestfor">Best for: {plan.bestFor}</p>}
+        {plan.bestFor && (
+          <p className="bestfor">
+            <strong>Best for:</strong> {plan.bestFor}
+          </p>
+        )}
         <p className="plan-extras">{plan.extras}</p>
         <p className="plan-meta">
           <span>{plan.type} · {plan.validityLabel}</span>
           {plan.ussd && <span>Activate: {plan.ussd}</span>}
-          {plan.trc && <span>{plan.trc}</span>}
+        </p>
+        <p className="plan-source">
           <a href={plan.sourceUrl} target="_blank" rel="noreferrer">
             Source: {plan.source}
+            {plan.trc ? ` — ${plan.trc}` : ""}
           </a>
         </p>
       </div>
@@ -65,7 +75,6 @@ function PlanCard({ plan, cheapest }) {
         {monthly !== plan.price && (
           <span className="per">{fmtRs(monthly)} / month</span>
         )}
-        <span className="valid">{plan.validityLabel}</span>
       </div>
     </article>
   );
@@ -134,29 +143,74 @@ export default function App() {
     return withGb.reduce((best, p) => (perGB(p) < perGB(best) ? p : best)).id;
   }, [filtered]);
 
+  // Operator counts in the current tab, shown on the filter chips.
+  const operatorCounts = useMemo(() => {
+    const counts = {};
+    for (const p of PLANS) {
+      if (p.category !== tab) continue;
+      counts[p.operator] = (counts[p.operator] || 0) + 1;
+    }
+    return counts;
+  }, [tab]);
+
+  const tabCounts = useMemo(() => {
+    const counts = {};
+    for (const p of PLANS) counts[p.category] = (counts[p.category] || 0) + 1;
+    return counts;
+  }, []);
+
+  const hasActiveFilters =
+    operators.length > 0 || typeFilter !== "all" || tagFilter !== "all" || sort !== "perGB";
+
+  const clearFilters = () => {
+    setOperators([]);
+    setTypeFilter("all");
+    setTagFilter("all");
+    setSort("perGB");
+  };
+
   const toggleOperator = (op) =>
     setOperators((prev) => (prev.includes(op) ? prev.filter((o) => o !== op) : [...prev, op]));
 
   const useCaseBlurb = USE_CASES.find((u) => u.id === useCase)?.blurb || "";
+  const selectedUseCase = USE_CASES.find((u) => u.id === useCase);
+
+  const onTabKeyDown = (e) => {
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    e.preventDefault();
+    const idx = CATEGORIES.findIndex((c) => c.id === tab);
+    const next =
+      e.key === "ArrowRight"
+        ? CATEGORIES[(idx + 1) % CATEGORIES.length]
+        : CATEGORIES[(idx - 1 + CATEGORIES.length) % CATEGORIES.length];
+    setTab(next.id);
+    document.getElementById(`tab-${next.id}`)?.focus();
+  };
 
   return (
     <div className="page">
       <div className="wrap">
         <header>
+          <p className="kicker">Sri Lanka · Dialog · Mobitel · Hutch · Airtel · SLT</p>
           <h1>Mobile &amp; broadband, compared.</h1>
-          <p>
-            Sri Lankan data, bundle, fibre and home WiFi plans from Dialog,
-            Mobitel, Hutch, Airtel and SLT. Prices as of {LAST_CHECKED}, with
-            the source on every plan. Fibre prices are advertised ex-tax — we
-            show the incl-tax bill too, at 23.5%.
+          <p className="intro">
+            Mobile data, bundles, fibre and home WiFi plans, ranked by what
+            they actually cost per GB.
+          </p>
+          <p className="checked">
+            Prices as of {LAST_CHECKED} · Sources: TRC approved tariffs and
+            the operators&apos; own sites · Fibre prices are advertised
+            ex-tax — the incl-tax bill at 23.5% is shown too.
           </p>
         </header>
 
-        <section className="calc" aria-label="Data calculator">
+        <section className="calc" id="calculator" aria-label="Data calculator">
           <h2>How much data do I need a month?</h2>
           <div className="calc-row">
             <div className="calc-field">
-              <label htmlFor="gb">Data per month: {gb} GB</label>
+              <label htmlFor="gb">
+                Data per month <output htmlFor="gb" className="tnum">{gb} GB</output>
+              </label>
               <input
                 id="gb"
                 type="range"
@@ -164,62 +218,104 @@ export default function App() {
                 max="300"
                 step="1"
                 value={gb}
+                aria-valuetext={`${gb} GB per month`}
                 onChange={(e) => setGb(Number(e.target.value))}
               />
-              <div className="calc-value tnum">
+              <div className="scale tnum" aria-hidden="true">
+                <span>1 GB</span>
+                <span>100 GB</span>
+                <span>300 GB</span>
+              </div>
+              <div className="calc-value">
                 1 GB — light browsing · 30 GB — social + some video · 100 GB+ — streaming, work, family
               </div>
             </div>
             <div className="calc-field">
-              <label htmlFor="budget">Monthly budget (Rs)</label>
-              <input
-                id="budget"
-                type="number"
-                min="0"
-                step="100"
-                value={budget}
-                onChange={(e) => setBudget(Number(e.target.value) || 0)}
-              />
-              <div className="calc-value">We show the cheapest that fits, and the next best if it is close.</div>
+              <label htmlFor="budget">Monthly budget</label>
+              <div className="money-input">
+                <span aria-hidden="true">Rs</span>
+                <input
+                  id="budget"
+                  type="number"
+                  min="0"
+                  step="100"
+                  value={budget}
+                  onChange={(e) => setBudget(Number(e.target.value) || 0)}
+                />
+              </div>
+              <div className="calc-value">
+                A soft budget — we also show the next best if it is a bit over.
+              </div>
             </div>
           </div>
-          <div className="chips" role="group" aria-label="Use case">
-            {USE_CASES.map((u) => (
-              <button
-                key={u.id}
-                type="button"
-                className="chip"
-                aria-pressed={useCase === u.id}
-                onClick={() => setUseCase(u.id)}
-              >
-                {u.label}
-              </button>
-            ))}
+          <div className="use-cases" role="group" aria-label="What is the data for?">
+            <span className="group-label" id="usecase-label">What is it for?</span>
+            <div className="segmented" aria-labelledby="usecase-label">
+              {USE_CASES.map((u) => (
+                <button
+                  key={u.id}
+                  type="button"
+                  className="seg"
+                  aria-pressed={useCase === u.id}
+                  onClick={() => setUseCase(u.id)}
+                >
+                  {u.label}
+                </button>
+              ))}
+            </div>
+            <p className="usecase-blurb">{selectedUseCase?.label}: {useCaseBlurb}</p>
           </div>
           <div className="calc-result">
-            <h3>Cheapest for {gb} GB a month · {USE_CASES.find((u) => u.id === useCase)?.label}</h3>
+            <h3>Cheapest for {gb} GB a month · {selectedUseCase?.label}</h3>
             {cheapestCalc ? (
               <>
-                <div className="pick tnum">
-                  <span className="pick-name">{cheapestCalc.operator} — {cheapestCalc.name}</span>
-                  <span className="pick-price">{fmtRs(monthlyCost(cheapestCalc))} / month</span>
-                  {perGB(cheapestCalc) !== null && (
-                    <span className="muted small">{fmtRs(perGB(cheapestCalc))} / GB</span>
-                  )}
-                </div>
-                <p>
-                  {useCaseBlurb}. {cheapestCalc.dataLabel}, {cheapestCalc.validityLabel.toLowerCase()}.
+                <ol className="picks">
+                  {calcPicks.map((p, i) => (
+                    <li key={p.id} className="pick tnum">
+                      <span className="pick-rank" aria-hidden="true">{i + 1}</span>
+                      <span className="pick-body">
+                        <span className="pick-name">{p.operator} — {p.name}</span>
+                        <span className="pick-detail">
+                          {p.dataLabel}, {p.validityLabel.toLowerCase()}
+                          {p.extras ? ` · ${p.extras}` : ""}
+                        </span>
+                      </span>
+                      <span className="pick-price">
+                        <span className="pick-amount">{fmtRs(p.price)} upfront</span>
+                        {monthlyCost(p) !== p.price && (
+                          <span className="pick-monthly">{fmtRs(monthlyCost(p))} / month</span>
+                        )}
+                        {perGB(p) !== null && (
+                          <span className="muted small">{fmtRs(perGB(p))} / GB</span>
+                        )}
+                      </span>
+                      <button
+                        type="button"
+                        className="pick-link"
+                        onClick={() => {
+                          setTab(p.category);
+                          setTimeout(() => {
+                            document
+                              .getElementById(`plan-${p.id}`)
+                              ?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+                          }, 60);
+                        }}
+                      >
+                        View in list ↓
+                      </button>
+                    </li>
+                  ))}
+                </ol>
+                <p className="calc-note">
+                  {useCaseBlurb}.{" "}
                   {monthlyCost(cheapestCalc) > budget && (
-                    <> This is <strong>{fmtRs(monthlyCost(cheapestCalc) - budget)} over your budget</strong> — the cheapest plan that actually covers {gb} GB. </>
+                    <>The cheapest plan that covers {gb} GB is{" "}
+                      <strong>{fmtRs(monthlyCost(cheapestCalc) - budget)} over your budget</strong>.{" "}
+                    </>
                   )}
-                  {calcPicks[1] && (
-                    <> Next: {calcPicks[1].operator} {calcPicks[1].name}, {fmtRs(monthlyCost(calcPicks[1]))} / month. </>
-                  )}
-                  {calcPicks[2] && (
-                    <> Also: {calcPicks[2].operator} {calcPicks[2].name}, {fmtRs(monthlyCost(calcPicks[2]))} / month.</>
-                  )}
-                  {useCase === "gaming" && " For gaming, fibre usually beats mobile on latency even at a similar price — see the Home Fibre tab."}
-                  {gb >= 100 && " At 100 GB or more a month, check Home Fibre unlimited — it is often cheaper per GB than mobile data."}
+                  {useCase === "gaming" && "For gaming, fibre usually beats mobile on latency even at a similar price — see the Home Fibre tab. "}
+                  {gb >= 100 && "At 100 GB or more a month, check Home Fibre unlimited — it is often cheaper per GB than mobile data. "}
+                  Prices are the full amount you pay; a “per month” figure is the upfront price spread over the validity.
                 </p>
               </>
             ) : (
@@ -228,58 +324,87 @@ export default function App() {
           </div>
         </section>
 
-        <nav className="tabs" aria-label="Plan categories">
+        <nav className="tabs" role="tablist" aria-label="Plan categories" onKeyDown={onTabKeyDown}>
           {CATEGORIES.map((c) => (
             <button
               key={c.id}
               type="button"
+              id={`tab-${c.id}`}
               className="tab"
               role="tab"
               aria-selected={tab === c.id}
+              aria-controls="plans-panel"
               onClick={() => setTab(c.id)}
             >
-              {c.label}
+              {TAB_LABELS[c.id] || c.label}
+              <span className="tab-count tnum">{tabCounts[c.id] || 0}</span>
             </button>
           ))}
         </nav>
         <p className="tab-note">{category.note}</p>
 
-        <div className="filters">
-          {OPERATORS.map((op) => (
-            <button
-              key={op}
-              type="button"
-              className="chip"
-              aria-pressed={operators.includes(op)}
-              onClick={() => toggleOperator(op)}
-            >
-              {op}
-            </button>
-          ))}
-          <select value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)} aria-label="Prepaid or postpaid">
-            <option value="all">Prepaid + postpaid</option>
-            <option value="Prepaid">Prepaid only</option>
-            <option value="Postpaid">Postpaid only</option>
-          </select>
-          <select value={tagFilter} onChange={(e) => setTagFilter(e.target.value)} aria-label="Plan type">
-            <option value="all">All types</option>
-            <option value="social">Social</option>
-            <option value="youtube">YouTube</option>
-            <option value="night">Night</option>
-          </select>
-          <select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Sort plans">
-            <option value="perGB">Sort: Rs / GB</option>
-            <option value="price">Sort: total price</option>
-            <option value="speed">Sort: speed</option>
-          </select>
-          <span className="count tnum">{filtered.length} plans</span>
+        <div className="filters" aria-label="Filter plans">
+          <span className="group-label" id="operator-label">Operator</span>
+          <div className="filter-chips" role="group" aria-labelledby="operator-label">
+            {OPERATORS.map((op) => (
+              <button
+                key={op}
+                type="button"
+                className="filter-chip"
+                aria-pressed={operators.includes(op)}
+                onClick={() => toggleOperator(op)}
+              >
+                {op} <span className="tnum">{operatorCounts[op] || 0}</span>
+              </button>
+            ))}
+          </div>
+          <div className="filter-fields">
+            <label className="field-label">
+              <span>Prepaid / postpaid</span>
+              <select value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)}>
+                <option value="all">Prepaid + postpaid</option>
+                <option value="Prepaid">Prepaid only</option>
+                <option value="Postpaid">Postpaid only</option>
+              </select>
+            </label>
+            <label className="field-label">
+              <span>Plan type</span>
+              <select value={tagFilter} onChange={(e) => setTagFilter(e.target.value)}>
+                <option value="all">All types</option>
+                <option value="social">Social</option>
+                <option value="youtube">YouTube</option>
+                <option value="night">Night</option>
+              </select>
+            </label>
+            <label className="field-label">
+              <span>Sort by</span>
+              <select value={sort} onChange={(e) => setSort(e.target.value)}>
+                <option value="perGB">Rs / GB, lowest first</option>
+                <option value="price">Total price, lowest first</option>
+                <option value="speed">Speed, fastest first</option>
+              </select>
+            </label>
+            {hasActiveFilters && (
+              <button type="button" className="clear" onClick={clearFilters}>
+                Clear filters
+              </button>
+            )}
+          </div>
         </div>
+        <p className="list-head tnum">
+          {filtered.length} plans · Sorted by{" "}
+          {sort === "perGB" ? "Rs / GB" : sort === "price" ? "total price" : "speed"} ·{" "}
+          “Lowest Rs / GB” marks the cheapest plan per GB in this list, not necessarily the cheapest monthly bill.
+        </p>
 
-        <section className="list" aria-label="Plans">
+        <section className="list" id="plans-panel" role="tabpanel" aria-labelledby={`tab-${tab}`} aria-label="Plans">
           {filtered.length === 0 ? (
             <div className="empty">
               <h2>No plans match those filters.</h2>
               <p>Try clearing an operator or a type filter.</p>
+              <button type="button" className="clear" onClick={clearFilters}>
+                Clear all filters
+              </button>
             </div>
           ) : (
             filtered.map((p) => (
@@ -290,7 +415,7 @@ export default function App() {
 
         {tab === "mobile" && (
           <>
-            <div className="note-card">
+            <aside className="note">
               <h3>Airtel is now Dialog</h3>
               <p>
                 Dialog bought Airtel Lanka in June 2024 and merged it on 30 Aug 2024.
@@ -298,18 +423,18 @@ export default function App() {
                 (TRC/D/PRO/25/07). There is no separate Airtel network to compare —
                 coverage is now Dialog&apos;s. See the Bundles tab for Airtel packs.
               </p>
-            </div>
+            </aside>
             {INDICATIVE.filter((i) => i.operator !== "Airtel").map((i) => (
-              <div className="note-card" key={i.title}>
+              <aside className="note" key={i.title}>
                 <h3>{i.title} — indicative only</h3>
                 <p>{i.text} <a href={i.sourceUrl} target="_blank" rel="noreferrer">Check the operator site</a>.</p>
-              </div>
+              </aside>
             ))}
           </>
         )}
 
         {tab === "fibre" && (
-          <div className="note-card">
+          <aside className="note">
             <h3>About the fibre bill</h3>
             <p>
               SLT and Dialog advertise fibre ex-tax. The incl-tax price shown is
@@ -318,8 +443,12 @@ export default function App() {
               Rs 12,500 connection fee incl. tax and a 1-year commitment for new
               connections. Speeds are best-effort maximums, not guaranteed.
             </p>
-          </div>
+          </aside>
         )}
+
+        <p className="back-top">
+          <a href="#calculator">Back to the calculator ↑</a>
+        </p>
 
         <p className="footnote">
           Prices as of {LAST_CHECKED}. Every plan lists its source — a TRC
@@ -328,8 +457,7 @@ export default function App() {
           confirm the price, validity and FUP on the operator&apos;s site or app
           before you buy, and check whether a plan is prepaid-only. “Unlimited”
           plans have a fair-use policy: speeds drop after the FUP threshold
-          shown. This is a comparison, not financial advice. Update prices in{" "}
-          <code>src/data/plans.js</code>.
+          shown. This is a comparison, not financial advice.
         </p>
       </div>
     </div>
