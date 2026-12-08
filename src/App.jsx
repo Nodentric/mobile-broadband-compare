@@ -31,50 +31,54 @@ function statusLabel(p) {
 function PlanCard({ plan, cheapest }) {
   const per = perGB(plan);
   const monthly = monthlyCost(plan);
+  const status = statusLabel(plan);
   return (
-    <article className={cheapest ? "plan cheapest" : "plan"} id={`plan-${plan.id}`}>
+    <article className="plan" id={`plan-${plan.id}`}>
       <div>
         <div className="plan-head">
           <span className="plan-op">{plan.operator}</span>
           <h3 className="plan-name">{plan.name}</h3>
-          {cheapest && <span className="badge">Lowest Rs / GB</span>}
-          {statusLabel(plan) && (
-            <span className="badge reported">{statusLabel(plan)}</span>
-          )}
+          {cheapest && <span className="lowest">Lowest Rs / GB</span>}
         </div>
         <p className="plan-data tnum">{plan.dataLabel}</p>
-        {plan.speedDown && (
-          <p className="speed tnum">
-            {plan.speedDown} Mbps down
-            {plan.speedUp ? ` / ${plan.speedUp} Mbps up` : ""}
-          </p>
-        )}
-        {plan.bestFor && (
-          <p className="bestfor">
-            <strong>Best for:</strong> {plan.bestFor}
-          </p>
-        )}
-        <p className="plan-extras">{plan.extras}</p>
-        <p className="plan-meta">
-          <span>{plan.type} · {plan.validityLabel}</span>
-          {plan.ussd && <span>Activate: {plan.ussd}</span>}
-        </p>
-        <p className="plan-source">
-          <a href={plan.sourceUrl} target="_blank" rel="noreferrer">
-            Source: {plan.source}
-            {plan.trc ? ` — ${plan.trc}` : ""}
-          </a>
-        </p>
+        <details className="plan-details">
+          <summary>Details</summary>
+          <div className="plan-details-body">
+            {status && <p className="plan-status">{status}</p>}
+            {plan.speedDown && (
+              <p className="speed tnum">
+                {plan.speedDown} Mbps down
+                {plan.speedUp ? ` / ${plan.speedUp} Mbps up` : ""}
+              </p>
+            )}
+            {plan.bestFor && (
+              <p className="bestfor">
+                <strong>Best for:</strong> {plan.bestFor}
+              </p>
+            )}
+            {plan.extras && <p className="plan-extras">{plan.extras}</p>}
+            <p className="plan-meta">
+              <span>{plan.type} · {plan.validityLabel}</span>
+              {plan.ussd && <span>Activate: {plan.ussd}</span>}
+            </p>
+            {plan.priceExTax && (
+              <p className="plan-meta">ex-tax {fmtRs(plan.priceExTax)} · incl. tax at 23.5%</p>
+            )}
+            {monthly !== plan.price && (
+              <p className="plan-meta">{fmtRs(monthly)} / month</p>
+            )}
+            <p className="plan-source">
+              <a href={plan.sourceUrl} target="_blank" rel="noreferrer">
+                Source: {plan.source}
+                {plan.trc ? ` — ${plan.trc}` : ""}
+              </a>
+            </p>
+          </div>
+        </details>
       </div>
       <div className="plan-price tnum">
         <span className="amount">{fmtRs(plan.price)}</span>
-        {plan.priceExTax && (
-          <span className="ex">ex-tax {fmtRs(plan.priceExTax)} · incl. tax at 23.5%</span>
-        )}
         {per !== null && <span className="per">{fmtRs(per)} / GB</span>}
-        {monthly !== plan.price && (
-          <span className="per">{fmtRs(monthly)} / month</span>
-        )}
       </div>
     </article>
   );
@@ -107,7 +111,7 @@ export default function App() {
       return monthlyGb >= gb;
     }).filter((p) => monthlyCost(p) <= budget * 1.5);
     const sorted = [...candidates].sort((a, b) => monthlyCost(a) - monthlyCost(b));
-    return sorted.slice(0, 3);
+    return sorted.slice(0, 2);
   }, [gb, budget, useCase]);
 
   const cheapestCalc = calcPicks[0] || null;
@@ -143,7 +147,7 @@ export default function App() {
     return withGb.reduce((best, p) => (perGB(p) < perGB(best) ? p : best)).id;
   }, [filtered]);
 
-  // Operator counts in the current tab, shown on the filter chips.
+  // Operator counts in the current tab, shown on the filter toggles.
   const operatorCounts = useMemo(() => {
     const counts = {};
     for (const p of PLANS) {
@@ -187,20 +191,18 @@ export default function App() {
     document.getElementById(`tab-${next.id}`)?.focus();
   };
 
+  const overBudget =
+    cheapestCalc && monthlyCost(cheapestCalc) > budget
+      ? fmtRs(monthlyCost(cheapestCalc) - budget)
+      : null;
+
   return (
     <div className="page">
       <div className="wrap">
         <header>
-          <p className="kicker">Sri Lanka · Dialog · Mobitel · Hutch · Airtel · SLT</p>
           <h1>Mobile &amp; broadband, compared.</h1>
           <p className="intro">
-            Mobile data, bundles, fibre and home WiFi plans, ranked by what
-            they actually cost per GB.
-          </p>
-          <p className="checked">
-            Prices as of {LAST_CHECKED} · Sources: TRC approved tariffs and
-            the operators&apos; own sites · Fibre prices are advertised
-            ex-tax — the incl-tax bill at 23.5% is shown too.
+            Sri Lankan plans, ranked by what they actually cost per GB.
           </p>
         </header>
 
@@ -226,9 +228,6 @@ export default function App() {
                 <span>100 GB</span>
                 <span>300 GB</span>
               </div>
-              <div className="calc-value">
-                1 GB — light browsing · 30 GB — social + some video · 100 GB+ — streaming, work, family
-              </div>
             </div>
             <div className="calc-field">
               <label htmlFor="budget">Monthly budget</label>
@@ -242,9 +241,6 @@ export default function App() {
                   value={budget}
                   onChange={(e) => setBudget(Number(e.target.value) || 0)}
                 />
-              </div>
-              <div className="calc-value">
-                A soft budget — we also show the next best if it is a bit over.
               </div>
             </div>
           </div>
@@ -263,7 +259,6 @@ export default function App() {
                 </button>
               ))}
             </div>
-            <p className="usecase-blurb">{selectedUseCase?.label}: {useCaseBlurb}</p>
           </div>
           <div className="calc-result">
             <h3>Cheapest for {gb} GB a month · {selectedUseCase?.label}</h3>
@@ -277,7 +272,6 @@ export default function App() {
                         <span className="pick-name">{p.operator} — {p.name}</span>
                         <span className="pick-detail">
                           {p.dataLabel}, {p.validityLabel.toLowerCase()}
-                          {p.extras ? ` · ${p.extras}` : ""}
                         </span>
                       </span>
                       <span className="pick-price">
@@ -307,16 +301,18 @@ export default function App() {
                   ))}
                 </ol>
                 <p className="calc-note">
-                  {useCaseBlurb}.{" "}
-                  {monthlyCost(cheapestCalc) > budget && (
-                    <>The cheapest plan that covers {gb} GB is{" "}
-                      <strong>{fmtRs(monthlyCost(cheapestCalc) - budget)} over your budget</strong>.{" "}
-                    </>
-                  )}
-                  {useCase === "gaming" && "For gaming, fibre usually beats mobile on latency even at a similar price — see the Home Fibre tab. "}
-                  {gb >= 100 && "At 100 GB or more a month, check Home Fibre unlimited — it is often cheaper per GB than mobile data. "}
-                  Prices are the full amount you pay; a “per month” figure is the upfront price spread over the validity.
+                  {overBudget
+                    ? `The cheapest plan that covers ${gb} GB is ${overBudget} over your budget.`
+                    : "Prices are the full amount you pay; a “per month” figure is the upfront price spread over the validity."}
                 </p>
+                <details className="more">
+                  <summary>How this is calculated</summary>
+                  <p>{useCaseBlurb}.</p>
+                  <p>We also show the next best plan if it is a bit over your budget.</p>
+                  {useCase === "gaming" && <p>For gaming, fibre usually beats mobile on latency even at a similar price — see the Home Fibre tab.</p>}
+                  {gb >= 100 && <p>At 100 GB or more a month, check Home Fibre unlimited — it is often cheaper per GB than mobile data.</p>}
+                  <p>Prices are the full amount you pay; a “per month” figure is the upfront price spread over the validity.</p>
+                </details>
               </>
             ) : (
               <p>No plan in the list covers {gb} GB a month within a reasonable budget. Try Home Fibre unlimited, or lower the GB.</p>
@@ -360,23 +356,6 @@ export default function App() {
           </div>
           <div className="filter-fields">
             <label className="field-label">
-              <span>Prepaid / postpaid</span>
-              <select value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)}>
-                <option value="all">Prepaid + postpaid</option>
-                <option value="Prepaid">Prepaid only</option>
-                <option value="Postpaid">Postpaid only</option>
-              </select>
-            </label>
-            <label className="field-label">
-              <span>Plan type</span>
-              <select value={tagFilter} onChange={(e) => setTagFilter(e.target.value)}>
-                <option value="all">All types</option>
-                <option value="social">Social</option>
-                <option value="youtube">YouTube</option>
-                <option value="night">Night</option>
-              </select>
-            </label>
-            <label className="field-label">
               <span>Sort by</span>
               <select value={sort} onChange={(e) => setSort(e.target.value)}>
                 <option value="perGB">Rs / GB, lowest first</option>
@@ -390,11 +369,32 @@ export default function App() {
               </button>
             )}
           </div>
+          <details className="more filters-more">
+            <summary>Filters</summary>
+            <div className="filter-fields">
+              <label className="field-label">
+                <span>Prepaid / postpaid</span>
+                <select value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)}>
+                  <option value="all">Prepaid + postpaid</option>
+                  <option value="Prepaid">Prepaid only</option>
+                  <option value="Postpaid">Postpaid only</option>
+                </select>
+              </label>
+              <label className="field-label">
+                <span>Plan type</span>
+                <select value={tagFilter} onChange={(e) => setTagFilter(e.target.value)}>
+                  <option value="all">All types</option>
+                  <option value="social">Social</option>
+                  <option value="youtube">YouTube</option>
+                  <option value="night">Night</option>
+                </select>
+              </label>
+            </div>
+          </details>
         </div>
         <p className="list-head tnum">
           {filtered.length} plans · Sorted by{" "}
-          {sort === "perGB" ? "Rs / GB" : sort === "price" ? "total price" : "speed"} ·{" "}
-          “Lowest Rs / GB” marks the cheapest plan per GB in this list, not necessarily the cheapest monthly bill.
+          {sort === "perGB" ? "Rs / GB" : sort === "price" ? "total price" : "speed"}
         </p>
 
         <section className="list" id="plans-panel" role="tabpanel" aria-labelledby={`tab-${tab}`} aria-label="Plans">
@@ -413,52 +413,46 @@ export default function App() {
           )}
         </section>
 
-        {tab === "mobile" && (
-          <>
-            <aside className="note">
-              <h3>Airtel is now Dialog</h3>
-              <p>
-                Dialog bought Airtel Lanka in June 2024 and merged it on 30 Aug 2024.
-                The Airtel brand is still sold, and its packs mirror Dialog Ultra
-                (TRC/D/PRO/25/07). There is no separate Airtel network to compare —
-                coverage is now Dialog&apos;s. See the Bundles tab for Airtel packs.
-              </p>
-            </aside>
-            {INDICATIVE.filter((i) => i.operator !== "Airtel").map((i) => (
-              <aside className="note" key={i.title}>
-                <h3>{i.title} — indicative only</h3>
-                <p>{i.text} <a href={i.sourceUrl} target="_blank" rel="noreferrer">Check the operator site</a>.</p>
-              </aside>
-            ))}
-          </>
-        )}
-
-        {tab === "fibre" && (
-          <aside className="note">
-            <h3>About the fibre bill</h3>
-            <p>
-              SLT and Dialog advertise fibre ex-tax. The incl-tax price shown is
-              ex-tax × 1.235 (23.5% tax). Some SLT bills also show a Rs 430 monthly
-              fibre line / voice fee — check your own bill. Dialog Fibre has a
-              Rs 12,500 connection fee incl. tax and a 1-year commitment for new
-              connections. Speeds are best-effort maximums, not guaranteed.
-            </p>
-          </aside>
-        )}
-
         <p className="back-top">
           <a href="#calculator">Back to the calculator ↑</a>
         </p>
 
-        <p className="footnote">
-          Prices as of {LAST_CHECKED}. Every plan lists its source — a TRC
-          approved tariff or the operator&apos;s own site. Plans marked
-          “Reported — verify” were not confirmed against the operator site;
-          confirm the price, validity and FUP on the operator&apos;s site or app
-          before you buy, and check whether a plan is prepaid-only. “Unlimited”
-          plans have a fair-use policy: speeds drop after the FUP threshold
-          shown. This is a comparison, not financial advice.
-        </p>
+        <footer>
+          <p>
+            Prices as of {LAST_CHECKED} · Sources: TRC approved tariffs and the operators&apos; own sites.
+          </p>
+          <details className="more">
+            <summary>About these prices</summary>
+            <p>
+              Every plan lists its source — a TRC approved tariff or the
+              operator&apos;s own site. Plans marked “Reported — verify” were
+              not confirmed against the operator site; confirm the price,
+              validity and FUP on the operator&apos;s site or app before you
+              buy, and check whether a plan is prepaid-only. “Unlimited”
+              plans have a fair-use policy: speeds drop after the FUP
+              threshold shown. “Lowest Rs / GB” marks the cheapest plan per
+              GB in the list, not necessarily the cheapest monthly bill.
+              This is a comparison, not financial advice.
+            </p>
+            <p>
+              Fibre prices are advertised ex-tax — the incl-tax bill at
+              23.5% is shown too. Some SLT bills also show a Rs 430 monthly
+              fibre line / voice fee — check your own bill. Dialog Fibre
+              has a Rs 12,500 connection fee incl. tax and a 1-year
+              commitment for new connections. Speeds are best-effort
+              maximums, not guaranteed.
+            </p>
+            {INDICATIVE.map((i) => (
+              <p key={i.title}>
+                <strong>{i.title} — indicative only.</strong> {i.text}{" "}
+                <a href={i.sourceUrl} target="_blank" rel="noreferrer">
+                  Check the operator site
+                </a>
+                .
+              </p>
+            ))}
+          </details>
+        </footer>
       </div>
     </div>
   );
