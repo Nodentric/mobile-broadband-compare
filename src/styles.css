@@ -47,7 +47,16 @@ button, select, input[type="number"] { min-height: 44px; }
 a { color: inherit; }
 .tnum { font-variant-numeric: tabular-nums; }
 .page { min-height: 100vh; }
+/* Layout: a desktop site, not a centred phone column. Wide container on
+   desktop, medium on tablet, full-width on mobile. Content stays
+   left-aligned inside the container — never centred text. */
 .wrap { margin: 0 auto; width: 100%; max-width: 720px; padding: 0 20px 48px; }
+@media (min-width: 640px) {
+  .wrap { max-width: 880px; padding: 0 24px 56px; }
+}
+@media (min-width: 1024px) {
+  .wrap { max-width: 1120px; padding: 0 32px 64px; }
+}
 .muted { color: var(--dim); }
 .small { font-size: 13px; }
 
@@ -77,7 +86,33 @@ header .intro { margin: 12px 0 0; font-size: 16px; color: var(--dim); }
 .site-logo-word-a { font-weight: 600; color: var(--ink); }
 .site-logo-word-b { font-weight: 700; color: var(--accent); }
 
-/* "We compare" strip — logos on white chips, name always beside the mark */
+/* Header nav — plain text links to the guides, left-aligned */
+.site-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  margin: 0 0 24px;
+}
+.site-nav a {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--dim);
+  text-decoration: none;
+  padding: 4px 0;
+}
+.site-nav a:hover { color: var(--text); text-decoration: underline; text-underline-offset: 4px; }
+
+/* Desktop header: headline + intro left, "We compare" strip right */
+@media (min-width: 1024px) {
+  header h1 { font-size: 40px; line-height: 1.1; }
+  .header-main {
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    gap: 48px;
+    align-items: start;
+  }
+  .compare-strip { margin-top: 8px; }
+}
 .compare-strip { margin-top: 24px; }
 .strip-label {
   margin: 0 0 8px;
@@ -122,6 +157,25 @@ header .intro { margin: 12px 0 0; font-size: 16px; color: var(--dim); }
 /* Calculator — a flat ruled section, not a card */
 .calc { margin-top: 40px; padding-top: 32px; border-top: 1px solid var(--border); }
 .calc h2 { margin: 0; color: var(--ink); font-size: 20px; font-weight: 600; letter-spacing: -0.01em; }
+/* Desktop calculator: controls left, result right and sticky */
+@media (min-width: 1024px) {
+  .calc {
+    display: grid;
+    grid-template-columns: 1.05fr 1fr;
+    column-gap: 48px;
+  }
+  .calc > h2 { grid-column: 1 / -1; }
+  .calc-controls { grid-column: 1; min-width: 0; }
+  .calc-result {
+    grid-column: 2;
+    margin-top: 0;
+    border-top: 0;
+    padding-top: 0;
+    position: sticky;
+    top: 24px;
+    align-self: start;
+  }
+}
 .calc-row { display: flex; flex-wrap: wrap; gap: 16px 32px; margin-top: 24px; }
 .calc-field { flex: 1; min-width: 200px; }
 .calc-field label { display: flex; justify-content: space-between; align-items: baseline; font-size: 14px; font-weight: 500; margin-bottom: 8px; }
@@ -291,6 +345,19 @@ header .intro { margin: 12px 0 0; font-size: 16px; color: var(--dim); }
 
 /* Filters — plain text toggles, secondary filters behind a disclosure */
 .filters { margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--border); }
+/* Desktop: tabs, operators and sort share one wide row instead of stacking */
+@media (min-width: 1024px) {
+  .filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 24px;
+  }
+  .filters .group-label { margin-bottom: 0; }
+  .filters .filter-fields { margin-top: 0; margin-left: auto; }
+  .filters-more { flex-basis: 100%; margin-top: 0; }
+  .filters-more .filter-fields { margin-left: 0; }
+}
 .filter-chips { display: flex; flex-wrap: wrap; gap: 4px 16px; }
 .filter-chip {
   border: 0;
@@ -354,7 +421,10 @@ header .intro { margin: 12px 0 0; font-size: 16px; color: var(--dim); }
 .show-more:hover { background: var(--surface-alt); }
 .show-fewer { color: var(--dim); font-weight: 500; }
 
-/* Plan list — one row per plan, detail behind a disclosure */
+/* Plan list — one row per plan, detail behind a disclosure.
+   Desktop: a proper comparison row — operator | plan | speed & validity |
+   price, with a fixed right-aligned price column. Mobile keeps the
+   stacked row. */
 .list { margin-top: 8px; }
 .plan {
   display: grid;
@@ -363,6 +433,21 @@ header .intro { margin: 12px 0 0; font-size: 16px; color: var(--dim); }
   padding: 20px 0;
   border-bottom: 1px solid var(--border);
   scroll-margin-top: 16px;
+}
+.plan-op-col { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.plan-main { min-width: 0; }
+.plan-meta-col { min-width: 0; }
+.plan-meta-col .speed { margin: 0; }
+.plan-meta-col .plan-meta { margin: 2px 0 0; }
+@media (min-width: 1024px) {
+  .plan {
+    grid-template-columns: 170px minmax(0, 1fr) 160px 150px;
+    gap: 8px 24px;
+    align-items: start;
+  }
+  .plan-op-col { padding-top: 2px; }
+  .plan-meta-col { padding-top: 2px; text-align: left; }
+  .plan-price { min-width: 140px; }
 }
 .plan-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
 .plan-name { margin: 0; font-size: 16px; font-weight: 600; }
@@ -436,11 +521,14 @@ footer a { text-decoration: underline; text-underline-offset: 2px; }
 footer .more { margin-top: 8px; }
 footer .more p { margin: 8px 0 0; }
 
-/* Footer guides — left-aligned list, same footer style */
+/* Footer guides — left-aligned list, same footer style; 2 columns on desktop */
 .footer-guides { margin: 0 0 8px; }
 .footer-guides p { margin: 0 0 4px; font-weight: 600; color: var(--text); }
 .footer-guides ul { list-style: none; margin: 0; padding: 0; }
 .footer-guides li { margin: 2px 0; }
+@media (min-width: 1024px) {
+  .footer-guides ul { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 32px; }
+}
 
 @media (max-width: 560px) {
   header { padding-top: 32px; }

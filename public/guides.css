@@ -40,6 +40,29 @@ a { color: inherit; }
 .tnum { font-variant-numeric: tabular-nums; }
 .muted { color: var(--dim); }
 .wrap { margin: 0 auto; width: 100%; max-width: 720px; padding: 0 20px 48px; }
+@media (min-width: 640px) {
+  .wrap { max-width: 880px; padding: 0 24px 56px; }
+}
+@media (min-width: 1024px) {
+  .wrap { max-width: 1120px; padding: 0 32px 64px; }
+  h1 { font-size: 40px; line-height: 1.1; }
+  .more-guides ul { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 32px; }
+}
+/* Guide nav — plain text links to the other guides, left-aligned */
+.guide-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  margin: 0 0 24px;
+}
+.guide-nav a {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--dim);
+  text-decoration: none;
+  padding: 4px 0;
+}
+.guide-nav a:hover { color: var(--text); text-decoration: underline; text-underline-offset: 4px; }
 header { padding: 48px 0 0; }
 .site-logo { display: inline-block; margin-bottom: 24px; }
 .site-logo img { display: block; height: 40px; width: auto; }

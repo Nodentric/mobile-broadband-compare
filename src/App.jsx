@@ -91,16 +91,12 @@ function PlanCard({ plan, cheapest }) {
   const status = statusLabel(plan);
   return (
     <article className={cheapest ? "plan cheapest" : "plan"} id={`plan-${plan.id}`}>
-      <div>
+      <div className="plan-op-col">
+        <OperatorMark operator={plan.operator} />
+        <span className="plan-op">{plan.operator}</span>
+      </div>
+      <div className="plan-main">
         <div className="plan-head">
-          {OPERATOR_LOGOS[plan.operator] ? (
-            <>
-              <OperatorMark operator={plan.operator} />
-              <span className="plan-op">{plan.operator}</span>
-            </>
-          ) : (
-            <OperatorMark operator={plan.operator} />
-          )}
           <h3 className="plan-name">{plan.name}</h3>
           {cheapest && <span className="lowest">Lowest Rs / GB</span>}
         </div>
@@ -109,22 +105,17 @@ function PlanCard({ plan, cheapest }) {
           <summary>Details</summary>
           <div className="plan-details-body">
             {status && <p className="plan-status">{status}</p>}
-            {plan.speedDown && (
-              <p className="speed tnum">
-                {plan.speedDown} Mbps down
-                {plan.speedUp ? ` / ${plan.speedUp} Mbps up` : ""}
-              </p>
-            )}
             {plan.bestFor && (
               <p className="bestfor">
                 <strong>Best for:</strong> {plan.bestFor}
               </p>
             )}
             {plan.extras && <p className="plan-extras">{plan.extras}</p>}
-            <p className="plan-meta">
-              <span>{plan.type} · {plan.validityLabel}</span>
-              {plan.ussd && <span>Activate: {plan.ussd}</span>}
-            </p>
+            {plan.ussd && (
+              <p className="plan-meta">
+                <span>Activate: {plan.ussd}</span>
+              </p>
+            )}
             {plan.priceExTax && (
               <p className="plan-meta">ex-tax {fmtRs(plan.priceExTax)} · incl. tax at 23.5%</p>
             )}
@@ -139,6 +130,15 @@ function PlanCard({ plan, cheapest }) {
             </p>
           </div>
         </details>
+      </div>
+      <div className="plan-meta-col">
+        {plan.speedDown && (
+          <p className="speed tnum">
+            {plan.speedDown} Mbps down
+            {plan.speedUp ? ` / ${plan.speedUp} Mbps up` : ""}
+          </p>
+        )}
+        <p className="plan-meta">{plan.type} · {plan.validityLabel}</p>
       </div>
       <div className="plan-price tnum">
         <span className="amount">{fmtRs(plan.price)}</span>
@@ -332,25 +332,37 @@ export default function App() {
       <div className="wrap">
         <header>
           <SiteLogo />
-          <h1>Mobile &amp; broadband, compared.</h1>
-          <p className="intro">
-            Sri Lankan plans, ranked by what they actually cost per GB.
-          </p>
-          <section className="compare-strip" aria-label="Operators we compare">
-            <p className="strip-label">We compare</p>
-            <ul className="strip-logos">
-              {OPERATORS.map((op) => (
-                <li key={op} className="strip-item">
-                  <OperatorMark operator={op} size="strip" />
-                  {OPERATOR_LOGOS[op] && <span className="strip-name">{op}</span>}
-                </li>
-              ))}
-            </ul>
-          </section>
+          <nav className="site-nav" aria-label="Guides">
+            <a href="#calculator">Calculator</a>
+            <a href="/dialog-vs-mobitel">Dialog vs Mobitel</a>
+            <a href="/best-fibre-sri-lanka">Best fibre</a>
+            <a href="/cheapest-data-plan-sri-lanka">Cheapest data</a>
+            <a href="/cheapest-unlimited-data-sri-lanka">Cheapest unlimited</a>
+          </nav>
+          <div className="header-main">
+            <div className="header-copy">
+              <h1>Mobile &amp; broadband, compared.</h1>
+              <p className="intro">
+                Sri Lankan plans, ranked by what they actually cost per GB.
+              </p>
+            </div>
+            <section className="compare-strip" aria-label="Operators we compare">
+              <p className="strip-label">We compare</p>
+              <ul className="strip-logos">
+                {OPERATORS.map((op) => (
+                  <li key={op} className="strip-item">
+                    <OperatorMark operator={op} size="strip" />
+                    {OPERATOR_LOGOS[op] && <span className="strip-name">{op}</span>}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          </div>
         </header>
 
         <section className="calc" id="calculator" aria-label="Data calculator">
           <h2>How much data do I need a month?</h2>
+          <div className="calc-controls">
           <div className="calc-row">
             <div className="calc-field">
               <label htmlFor="gb">
@@ -402,6 +414,7 @@ export default function App() {
                 </button>
               ))}
             </div>
+          </div>
           </div>
           <div className="calc-result">
             <h3>Cheapest for {gb} GB a month · {selectedUseCase?.label}</h3>
