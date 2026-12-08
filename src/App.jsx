@@ -22,6 +22,41 @@ const TAB_LABELS = {
   wifi: "Home WiFi",
 };
 
+// Operator logos, downloaded locally into public/logos/ (never hotlinked).
+// Dialog: Wikimedia Commons "Dialog Axiata logo.svg" (current, dialog.lk).
+// Mobitel: Wikimedia Commons "SLTMobitel Logo.svg" — Mobitel's standalone
+//   brand ended in 2021; its current identity is the unified SLT-Mobitel mark.
+// Airtel: Wikimedia Commons "Bharti Airtel Logo.svg" (2010–present mark).
+// Hutch and SLT have no clean current SVG on Commons (Hutch's Commons SVG is
+//   "until 2018"; its current mark is the 2019 PNG, which the UTF-8-only
+//   snapshot push cannot carry; the pre-2020 SLT logo is outdated), so they
+//   fall back to a text wordmark in the brand colour — never a wrong logo.
+const OPERATOR_LOGOS = {
+  Dialog: "/logos/dialog.svg",
+  Mobitel: "/logos/sltmobitel.svg",
+  Airtel: "/logos/airtel.svg",
+};
+const OPERATOR_WORDMARK_CLASS = {
+  Hutch: "wordmark-hutch",
+  SLT: "wordmark-slt",
+};
+
+function OperatorMark({ operator, size = "row" }) {
+  const logo = OPERATOR_LOGOS[operator];
+  const wordmarkClass = OPERATOR_WORDMARK_CLASS[operator];
+  if (logo) {
+    return (
+      <img
+        src={logo}
+        alt={`${operator} logo`}
+        className={size === "strip" ? "strip-logo" : "op-logo"}
+        loading="lazy"
+      />
+    );
+  }
+  return <span className={`op-wordmark ${wordmarkClass || ""}`}>{operator === "Hutch" ? "HUTCH" : operator}</span>;
+}
+
 function statusLabel(p) {
   if (p.status === "verified") return null;
   if (p.status === "reported") return "Reported — verify";
@@ -33,10 +68,17 @@ function PlanCard({ plan, cheapest }) {
   const monthly = monthlyCost(plan);
   const status = statusLabel(plan);
   return (
-    <article className="plan" id={`plan-${plan.id}`}>
+    <article className={cheapest ? "plan cheapest" : "plan"} id={`plan-${plan.id}`}>
       <div>
         <div className="plan-head">
-          <span className="plan-op">{plan.operator}</span>
+          {OPERATOR_LOGOS[plan.operator] ? (
+            <>
+              <OperatorMark operator={plan.operator} />
+              <span className="plan-op">{plan.operator}</span>
+            </>
+          ) : (
+            <OperatorMark operator={plan.operator} />
+          )}
           <h3 className="plan-name">{plan.name}</h3>
           {cheapest && <span className="lowest">Lowest Rs / GB</span>}
         </div>
@@ -93,6 +135,40 @@ export default function App() {
   const [typeFilter, setTypeFilter] = useState("all");
   const [tagFilter, setTagFilter] = useState("all");
   const [sort, setSort] = useState("perGB");
+  // Show-more: first 10 plans, then 10 at a time. No numbered pagination —
+  // with 14–24 plans per tab, pages would split the comparison and hide the
+  // footer. Resets whenever the list changes (see goToTab / filter handlers).
+  const [visibleCount, setVisibleCount] = useState(10);
+
+  const goToTab = (id, reset = true) => {
+    setTab(id);
+    if (reset) setVisibleCount(10);
+  };
+
+  const applyFilters = (list, cat) => {
+    let out = list.filter((p) => p.category === cat);
+    if (operators.length) out = out.filter((p) => operators.includes(p.operator));
+    if (typeFilter !== "all") out = out.filter((p) => p.type === typeFilter);
+    if (tagFilter !== "all") {
+      out = out.filter((p) => (p.tags || []).includes(tagFilter) || p.dataLabel.toLowerCase().includes(tagFilter));
+    }
+    const sorted = [...out];
+    if (sort === "perGB") {
+      sorted.sort((a, b) => {
+        const pa = perGB(a);
+        const pb = perGB(b);
+        if (pa === null && pb === null) return a.price - b.price;
+        if (pa === null) return 1;
+        if (pb === null) return -1;
+        return pa - pb;
+      });
+    } else if (sort === "price") {
+      sorted.sort((a, b) => a.price - b.price);
+    } else if (sort === "speed") {
+      sorted.sort((a, b) => (b.speedDown || 0) - (a.speedDown || 0));
+    }
+    return sorted;
+  };
 
   const category = CATEGORIES.find((c) => c.id === tab);
 
@@ -116,30 +192,13 @@ export default function App() {
 
   const cheapestCalc = calcPicks[0] || null;
 
-  const filtered = useMemo(() => {
-    let list = PLANS.filter((p) => p.category === tab);
-    if (operators.length) list = list.filter((p) => operators.includes(p.operator));
-    if (typeFilter !== "all") list = list.filter((p) => p.type === typeFilter);
-    if (tagFilter !== "all") {
-      list = list.filter((p) => (p.tags || []).includes(tagFilter) || p.dataLabel.toLowerCase().includes(tagFilter));
-    }
-    const sorted = [...list];
-    if (sort === "perGB") {
-      sorted.sort((a, b) => {
-        const pa = perGB(a);
-        const pb = perGB(b);
-        if (pa === null && pb === null) return a.price - b.price;
-        if (pa === null) return 1;
-        if (pb === null) return -1;
-        return pa - pb;
-      });
-    } else if (sort === "price") {
-      sorted.sort((a, b) => a.price - b.price);
-    } else if (sort === "speed") {
-      sorted.sort((a, b) => (b.speedDown || 0) - (a.speedDown || 0));
-    }
-    return sorted;
-  }, [tab, operators, typeFilter, tagFilter, sort]);
+  const filtered = useMemo(
+    () => applyFilters(PLANS, tab),
+    [tab, operators, typeFilter, tagFilter, sort]
+  );
+
+  const visiblePlans = filtered.slice(0, visibleCount);
+  const remaining = filtered.length - visibleCount;
 
   const cheapestId = useMemo(() => {
     const withGb = filtered.filter((p) => perGB(p) !== null);
@@ -171,10 +230,26 @@ export default function App() {
     setTypeFilter("all");
     setTagFilter("all");
     setSort("perGB");
+    setVisibleCount(10);
   };
 
-  const toggleOperator = (op) =>
+  const toggleOperator = (op) => {
     setOperators((prev) => (prev.includes(op) ? prev.filter((o) => o !== op) : [...prev, op]));
+    setVisibleCount(10);
+  };
+
+  const changeSort = (value) => {
+    setSort(value);
+    setVisibleCount(10);
+  };
+  const changeTypeFilter = (value) => {
+    setTypeFilter(value);
+    setVisibleCount(10);
+  };
+  const changeTagFilter = (value) => {
+    setTagFilter(value);
+    setVisibleCount(10);
+  };
 
   const useCaseBlurb = USE_CASES.find((u) => u.id === useCase)?.blurb || "";
   const selectedUseCase = USE_CASES.find((u) => u.id === useCase);
@@ -187,8 +262,22 @@ export default function App() {
       e.key === "ArrowRight"
         ? CATEGORIES[(idx + 1) % CATEGORIES.length]
         : CATEGORIES[(idx - 1 + CATEGORIES.length) % CATEGORIES.length];
-    setTab(next.id);
+    goToTab(next.id);
     document.getElementById(`tab-${next.id}`)?.focus();
+  };
+
+  // Calculator "View in list": switch to the plan's tab (without resetting
+  // the list) and expand Show-more to include the target plan, then scroll.
+  const viewInList = (p) => {
+    const targetList = applyFilters(PLANS, p.category);
+    const idx = targetList.findIndex((x) => x.id === p.id);
+    goToTab(p.category, false);
+    if (idx >= 0) setVisibleCount(Math.max(10, idx + 1));
+    setTimeout(() => {
+      document
+        .getElementById(`plan-${p.id}`)
+        ?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+    }, 80);
   };
 
   const overBudget =
@@ -204,6 +293,17 @@ export default function App() {
           <p className="intro">
             Sri Lankan plans, ranked by what they actually cost per GB.
           </p>
+          <section className="compare-strip" aria-label="Operators we compare">
+            <p className="strip-label">We compare</p>
+            <ul className="strip-logos">
+              {OPERATORS.map((op) => (
+                <li key={op} className="strip-item">
+                  <OperatorMark operator={op} size="strip" />
+                  {OPERATOR_LOGOS[op] && <span className="strip-name">{op}</span>}
+                </li>
+              ))}
+            </ul>
+          </section>
         </header>
 
         <section className="calc" id="calculator" aria-label="Data calculator">
@@ -266,10 +366,14 @@ export default function App() {
               <>
                 <ol className="picks">
                   {calcPicks.map((p, i) => (
-                    <li key={p.id} className="pick tnum">
+                    <li key={p.id} className={i === 0 ? "pick pick-top tnum" : "pick tnum"}>
                       <span className="pick-rank" aria-hidden="true">{i + 1}</span>
                       <span className="pick-body">
-                        <span className="pick-name">{p.operator} — {p.name}</span>
+                        <span className="pick-name">
+                          <OperatorMark operator={p.operator} />
+                          {OPERATOR_LOGOS[p.operator] ? `${p.operator} — ` : "— "}
+                          {p.name}
+                        </span>
                         <span className="pick-detail">
                           {p.dataLabel}, {p.validityLabel.toLowerCase()}
                         </span>
@@ -286,14 +390,7 @@ export default function App() {
                       <button
                         type="button"
                         className="pick-link"
-                        onClick={() => {
-                          setTab(p.category);
-                          setTimeout(() => {
-                            document
-                              .getElementById(`plan-${p.id}`)
-                              ?.scrollIntoView?.({ behavior: "smooth", block: "start" });
-                          }, 60);
-                        }}
+                        onClick={() => viewInList(p)}
                       >
                         View in list ↓
                       </button>
@@ -330,7 +427,7 @@ export default function App() {
               role="tab"
               aria-selected={tab === c.id}
               aria-controls="plans-panel"
-              onClick={() => setTab(c.id)}
+              onClick={() => goToTab(c.id)}
             >
               {TAB_LABELS[c.id] || c.label}
               <span className="tab-count tnum">{tabCounts[c.id] || 0}</span>
@@ -357,7 +454,7 @@ export default function App() {
           <div className="filter-fields">
             <label className="field-label">
               <span>Sort by</span>
-              <select value={sort} onChange={(e) => setSort(e.target.value)}>
+              <select value={sort} onChange={(e) => changeSort(e.target.value)}>
                 <option value="perGB">Rs / GB, lowest first</option>
                 <option value="price">Total price, lowest first</option>
                 <option value="speed">Speed, fastest first</option>
@@ -374,7 +471,7 @@ export default function App() {
             <div className="filter-fields">
               <label className="field-label">
                 <span>Prepaid / postpaid</span>
-                <select value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)}>
+                <select value={typeFilter} onChange={(e) => changeTypeFilter(e.target.value)}>
                   <option value="all">Prepaid + postpaid</option>
                   <option value="Prepaid">Prepaid only</option>
                   <option value="Postpaid">Postpaid only</option>
@@ -382,7 +479,7 @@ export default function App() {
               </label>
               <label className="field-label">
                 <span>Plan type</span>
-                <select value={tagFilter} onChange={(e) => setTagFilter(e.target.value)}>
+                <select value={tagFilter} onChange={(e) => changeTagFilter(e.target.value)}>
                   <option value="all">All types</option>
                   <option value="social">Social</option>
                   <option value="youtube">YouTube</option>
@@ -396,6 +493,9 @@ export default function App() {
           {filtered.length} plans · Sorted by{" "}
           {sort === "perGB" ? "Rs / GB" : sort === "price" ? "total price" : "speed"}
         </p>
+        <p className="showing tnum" aria-live="polite">
+          Showing {Math.min(visibleCount, filtered.length)} of {filtered.length} plans
+        </p>
 
         <section className="list" id="plans-panel" role="tabpanel" aria-labelledby={`tab-${tab}`} aria-label="Plans">
           {filtered.length === 0 ? (
@@ -407,11 +507,24 @@ export default function App() {
               </button>
             </div>
           ) : (
-            filtered.map((p) => (
+            visiblePlans.map((p) => (
               <PlanCard key={p.id} plan={p} cheapest={p.id === cheapestId} />
             ))
           )}
         </section>
+
+        {filtered.length > 10 && remaining > 0 && (
+          <button type="button" className="show-more" onClick={() => setVisibleCount((c) => c + 10)}>
+            {remaining >= 10
+              ? `Show 10 more (${remaining} remaining)`
+              : `Show ${remaining} more`}
+          </button>
+        )}
+        {filtered.length > 10 && remaining <= 0 && (
+          <button type="button" className="show-more show-fewer" onClick={() => setVisibleCount(10)}>
+            Show fewer
+          </button>
+        )}
 
         <p className="back-top">
           <a href="#calculator">Back to the calculator ↑</a>
@@ -420,6 +533,9 @@ export default function App() {
         <footer>
           <p>
             Prices as of {LAST_CHECKED} · Sources: TRC approved tariffs and the operators&apos; own sites.
+          </p>
+          <p>
+            Logos are trademarks of their respective operators, shown to identify the plans compared.
           </p>
           <details className="more">
             <summary>About these prices</summary>

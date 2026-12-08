@@ -8,6 +8,7 @@
   --dim: #6b7280;
   --border: #e5e7eb;
   --accent: #635bff;
+  --accent-soft: #eef2ff;
   --on-accent: #ffffff;
   --warn: #92400e;
   --radius: 8px;
@@ -23,6 +24,7 @@
     --dim: #9ca3af;
     --border: #26292f;
     --accent: #8a84ff;
+    --accent-soft: #1e1b4b;
     --on-accent: #0f1115;
     --warn: #fbbf24;
   }
@@ -59,6 +61,48 @@ header h1 {
   letter-spacing: -0.02em;
 }
 header .intro { margin: 12px 0 0; font-size: 16px; color: var(--dim); }
+
+/* "We compare" strip — logos on white chips, name always beside the mark */
+.compare-strip { margin-top: 24px; }
+.strip-label {
+  margin: 0 0 8px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+.strip-logos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.strip-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 6px 12px;
+}
+.strip-logo { height: 32px; width: auto; object-fit: contain; display: block; }
+.strip-name { font-size: 13px; font-weight: 600; color: #111827; white-space: nowrap; }
+
+/* Operator marks in plan rows and calculator picks — logo + name, never logo-only */
+.op-logo { height: 24px; width: auto; object-fit: contain; vertical-align: middle; flex: 0 0 auto; }
+.op-wordmark { font-size: 13px; font-weight: 700; letter-spacing: 0.04em; white-space: nowrap; }
+.wordmark-hutch { color: #ff7900; }
+.wordmark-slt { color: #0056a2; }
+@media (prefers-color-scheme: dark) {
+  .wordmark-slt { color: #6ea8fe; }
+  .strip-item { background: #ffffff; }
+}
+.pick-name .op-logo,
+.pick-name .op-wordmark { margin-right: 6px; }
 
 /* Calculator — a flat ruled section, not a card */
 .calc { margin-top: 40px; padding-top: 32px; border-top: 1px solid var(--border); }
@@ -127,6 +171,13 @@ header .intro { margin: 12px 0 0; font-size: 16px; color: var(--dim); }
   border-bottom: 1px solid var(--border);
 }
 .pick:last-child { border-bottom: 0; }
+.pick-top {
+  background: var(--accent-soft);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  padding: 12px;
+}
+.pick-top + .pick { border-top: 0; }
 .pick-rank {
   width: 24px;
   height: 24px;
@@ -250,6 +301,25 @@ header .intro { margin: 12px 0 0; font-size: 16px; color: var(--dim); }
 .filters-more { margin-top: 8px; }
 .filters-more .filter-fields { margin-top: 8px; }
 .list-head { margin: 24px 0 0; font-size: 13px; color: var(--dim); line-height: 1.6; }
+.showing { margin: 4px 0 0; font-size: 13px; color: var(--dim); }
+
+/* Show more — the good-practice pattern for 14–24 plans: no numbered
+   pagination, which would split the comparison and hide the footer. */
+.show-more {
+  display: block;
+  width: 100%;
+  margin-top: 24px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  padding: 12px 16px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: center;
+}
+.show-more:hover { background: var(--surface-alt); }
+.show-fewer { color: var(--dim); font-weight: 500; }
 
 /* Plan list — one row per plan, detail behind a disclosure */
 .list { margin-top: 8px; }
@@ -261,9 +331,28 @@ header .intro { margin: 12px 0 0; font-size: 16px; color: var(--dim); }
   border-bottom: 1px solid var(--border);
   scroll-margin-top: 16px;
 }
-.plan-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.plan-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
 .plan-name { margin: 0; font-size: 16px; font-weight: 600; }
-.lowest { font-size: 12px; font-weight: 600; color: var(--accent); }
+/* Cheapest highlight — the only coloured row: soft indigo background,
+   1px indigo border, solid indigo pill. No shadows, no gradients. */
+.plan.cheapest {
+  background: var(--accent-soft);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  padding: 16px 12px;
+  margin: 12px 0;
+}
+.lowest {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  background: var(--accent);
+  color: var(--on-accent);
+  border-radius: 999px;
+  padding: 3px 8px;
+  white-space: nowrap;
+}
 .plan-op { font-size: 12px; font-weight: 600; color: var(--dim); text-transform: uppercase; letter-spacing: 0.05em; }
 .plan-data { margin: 4px 0 0; font-size: 14px; }
 .plan-details { margin-top: 8px; }
