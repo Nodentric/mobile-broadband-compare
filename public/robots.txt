@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://mobile-broadband-compare.vercel.app/sitemap.xml

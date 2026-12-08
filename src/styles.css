@@ -229,6 +229,24 @@ header .intro { margin: 12px 0 0; font-size: 16px; color: var(--dim); }
 .calc-result p { margin: 12px 0 0; font-size: 14px; color: var(--dim); line-height: 1.6; }
 .calc-note { margin-top: 16px; }
 
+/* WhatsApp share — secondary outline button, indigo, no green flood, no emoji */
+.share-row { margin-top: 16px; }
+.share-wa {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  background: none;
+  padding: 10px 16px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--accent);
+  text-decoration: none;
+  cursor: pointer;
+}
+.share-wa:hover { background: var(--accent-soft); }
+
 /* Progressive disclosure */
 .more { margin-top: 16px; }
 .more > summary {
@@ -417,6 +435,12 @@ footer p strong { color: var(--text); font-weight: 600; }
 footer a { text-decoration: underline; text-underline-offset: 2px; }
 footer .more { margin-top: 8px; }
 footer .more p { margin: 8px 0 0; }
+
+/* Footer guides — left-aligned list, same footer style */
+.footer-guides { margin: 0 0 8px; }
+.footer-guides p { margin: 0 0 4px; font-weight: 600; color: var(--text); }
+.footer-guides ul { list-style: none; margin: 0; padding: 0; }
+.footer-guides li { margin: 2px 0; }
 
 @media (max-width: 560px) {
   header { padding-top: 32px; }

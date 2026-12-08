@@ -1,0 +1,90 @@
+/* Shared stylesheet for the static SEO guide pages. Mirrors the main
+   site: white, Inter, single indigo accent, hairline rules, no gradients,
+   no shadows. */
+:root {
+  color-scheme: light dark;
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --surface-alt: #f7f7f8;
+  --text: #111827;
+  --ink: #0a2540;
+  --dim: #6b7280;
+  --border: #e5e7eb;
+  --accent: #635bff;
+  --radius: 8px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f1115;
+    --surface: #0f1115;
+    --surface-alt: #171a21;
+    --text: #f3f4f6;
+    --ink: #f9fafb;
+    --dim: #9ca3af;
+    --border: #26292f;
+    --accent: #8a84ff;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Inter", system-ui, -apple-system, sans-serif;
+  font-size: 16px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tnum { font-variant-numeric: tabular-nums; }
+.muted { color: var(--dim); }
+.wrap { margin: 0 auto; width: 100%; max-width: 720px; padding: 0 20px 48px; }
+header { padding: 48px 0 0; }
+.site-logo { display: inline-block; margin-bottom: 24px; }
+.site-logo img { display: block; height: 40px; width: auto; }
+.crumb { margin: 0 0 8px; font-size: 13px; color: var(--dim); }
+.crumb a { text-decoration: underline; text-underline-offset: 2px; }
+h1 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+h2 { margin: 32px 0 0; color: var(--ink); font-size: 20px; font-weight: 600; letter-spacing: -0.01em; }
+.intro { margin: 12px 0 0; font-size: 16px; color: var(--dim); }
+.checked { margin: 10px 0 0; font-size: 13px; color: var(--dim); }
+main { margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--border); }
+main p { margin: 12px 0 0; }
+main ul { margin: 12px 0 0; padding-left: 20px; }
+main li { margin: 6px 0; }
+main li::marker { color: var(--dim); }
+.table-wrap { overflow-x: auto; margin-top: 20px; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; vertical-align: top; padding: 10px 12px 10px 0; border-bottom: 1px solid var(--border); }
+th { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--dim); white-space: nowrap; }
+td a { text-decoration: underline; text-underline-offset: 2px; }
+.more-guides { margin-top: 40px; padding-top: 24px; border-top: 1px solid var(--border); }
+.more-guides h2 { margin: 0; }
+.more-guides ul { margin: 12px 0 0; padding-left: 20px; }
+.more-guides li { margin: 6px 0; }
+.calc-cta { margin: 32px 0 0; font-size: 15px; }
+.calc-cta a { color: var(--accent); font-weight: 600; text-decoration: none; }
+footer {
+  margin-top: 48px;
+  padding-top: 24px;
+  border-top: 1px solid var(--border);
+  text-align: left;
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--dim);
+}
+footer p { margin: 0 0 8px; }
+footer a { text-decoration: underline; text-underline-offset: 2px; }
+@media (max-width: 560px) {
+  header { padding-top: 32px; }
+  h1 { font-size: 28px; }
+  table { font-size: 13px; }
+}

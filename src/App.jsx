@@ -307,6 +307,26 @@ export default function App() {
       ? fmtRs(monthlyCost(cheapestCalc) - budget)
       : null;
 
+  // WhatsApp share: the calculator's cheapest pick, with a link back to the
+  // site. window.location.origin (not a hardcoded domain) so the same link
+  // works on Vercel now and on srilankadataplans.com later. No tracking.
+  const waShareUrl = cheapestCalc
+    ? `https://wa.me/?text=${encodeURIComponent(
+        `My cheapest plan for ${gb} GB a month on Sri Lanka Data Plans: ${cheapestCalc.operator} — ${cheapestCalc.name}, ${fmtRs(cheapestCalc.price)}${
+          monthlyCost(cheapestCalc) !== cheapestCalc.price
+            ? ` (${fmtRs(monthlyCost(cheapestCalc))} / month)`
+            : ""
+        }${
+          perGB(cheapestCalc) !== null
+            ? `, ${fmtRs(perGB(cheapestCalc))} / GB`
+            : ""
+        }. Compare plans: ${window.location.origin}/`
+      )}`
+    : null;
+  const waGeneralUrl = `https://wa.me/?text=${encodeURIComponent(
+    `Compare Sri Lanka mobile and broadband plans by Rs per GB — Sri Lanka Data Plans: ${window.location.origin}/`
+  )}`;
+
   return (
     <div className="page">
       <div className="wrap">
@@ -425,6 +445,18 @@ export default function App() {
                     ? `The cheapest plan that covers ${gb} GB is ${overBudget} over your budget.`
                     : "Prices are the full amount you pay; a “per month” figure is the upfront price spread over the validity."}
                 </p>
+                {waShareUrl && (
+                  <p className="share-row">
+                    <a
+                      className="share-wa"
+                      href={waShareUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      Share on WhatsApp
+                    </a>
+                  </p>
+                )}
                 <details className="more">
                   <summary>How this is calculated</summary>
                   <p>{useCaseBlurb}.</p>
@@ -556,6 +588,20 @@ export default function App() {
         <footer>
           <p>
             Prices as of {LAST_CHECKED} · Sources: TRC approved tariffs and the operators&apos; own sites.
+          </p>
+          <nav className="footer-guides" aria-label="Guides">
+            <p>Guides</p>
+            <ul>
+              <li><a href="/dialog-vs-mobitel">Dialog vs Mobitel</a></li>
+              <li><a href="/best-fibre-sri-lanka">Best fibre in Sri Lanka</a></li>
+              <li><a href="/cheapest-data-plan-sri-lanka">Cheapest data plan</a></li>
+              <li><a href="/cheapest-unlimited-data-sri-lanka">Cheapest unlimited data</a></li>
+            </ul>
+          </nav>
+          <p>
+            <a href={waGeneralUrl} target="_blank" rel="noopener noreferrer">
+              Share the calculator on WhatsApp
+            </a>
           </p>
           <p>
             Logos are trademarks of their respective operators, shown to identify the plans compared.
