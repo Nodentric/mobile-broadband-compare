@@ -153,6 +153,28 @@ export default function App() {
   const [gb, setGb] = useState(30);
   const [budget, setBudget] = useState(2000);
   const [useCase, setUseCase] = useState("work");
+  // Dark mode: manual toggle, persisted in localStorage, defaulting to the
+  // system preference on first visit. The inline script in index.html sets
+  // data-theme on <html> before React renders, so there is no light flash.
+  const [theme, setTheme] = useState(
+    () =>
+      (typeof document !== "undefined" &&
+        document.documentElement.getAttribute("data-theme")) ||
+      "light"
+  );
+  const toggleTheme = () => {
+    const next = theme === "dark" ? "light" : "dark";
+    setTheme(next);
+    document.documentElement.setAttribute("data-theme", next);
+    try {
+      localStorage.setItem("sldp-theme", next);
+    } catch {
+      /* storage unavailable — theme still applies for this visit */
+    }
+    document
+      .querySelector('meta[name="theme-color"]')
+      ?.setAttribute("content", next === "dark" ? "#0f1115" : "#ffffff");
+  };
   const [operators, setOperators] = useState([]);
   const [typeFilter, setTypeFilter] = useState("all");
   const [tagFilter, setTagFilter] = useState("all");
@@ -331,13 +353,36 @@ export default function App() {
     <div className="page">
       <div className="wrap">
         <header>
-          <SiteLogo />
+          <div className="header-top">
+            <SiteLogo />
+            <button
+              type="button"
+              className="theme-toggle"
+              aria-label={
+                theme === "dark" ? "Switch to light mode" : "Switch to dark mode"
+              }
+              aria-pressed={theme === "dark"}
+              onClick={toggleTheme}
+            >
+              {theme === "dark" ? (
+                <svg className="icon-sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="4" />
+                  <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+                </svg>
+              ) : (
+                <svg className="icon-moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />
+                </svg>
+              )}
+            </button>
+          </div>
           <nav className="site-nav" aria-label="Guides">
             <a href="#calculator">Calculator</a>
             <a href="/dialog-vs-mobitel">Dialog vs Mobitel</a>
             <a href="/best-fibre-sri-lanka">Best fibre</a>
             <a href="/cheapest-data-plan-sri-lanka">Cheapest data</a>
             <a href="/cheapest-unlimited-data-sri-lanka">Cheapest unlimited</a>
+            <a href="/about">About</a>
           </nav>
           <div className="header-main">
             <div className="header-copy">
@@ -376,6 +421,7 @@ export default function App() {
                 step="1"
                 value={gb}
                 aria-valuetext={`${gb} GB per month`}
+                style={{ "--fill": `${(((gb - 1) / 299) * 100).toFixed(1)}%` }}
                 onChange={(e) => setGb(Number(e.target.value))}
               />
               <div className="scale tnum" aria-hidden="true">
@@ -602,6 +648,9 @@ export default function App() {
           <p>
             Prices as of {LAST_CHECKED} · Sources: TRC approved tariffs and the operators&apos; own sites.
           </p>
+          <p>
+            © 2026 Sri Lanka Data Plans — Compare mobile and broadband plans in Sri Lanka. Not affiliated with Dialog, Mobitel, Hutch, Airtel or SLT.
+          </p>
           <nav className="footer-guides" aria-label="Guides">
             <p>Guides</p>
             <ul>
@@ -609,6 +658,7 @@ export default function App() {
               <li><a href="/best-fibre-sri-lanka">Best fibre in Sri Lanka</a></li>
               <li><a href="/cheapest-data-plan-sri-lanka">Cheapest data plan</a></li>
               <li><a href="/cheapest-unlimited-data-sri-lanka">Cheapest unlimited data</a></li>
+              <li><a href="/about">About Sri Lanka Data Plans</a></li>
             </ul>
           </nav>
           <p>
