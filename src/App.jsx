@@ -304,6 +304,7 @@ export default function App() {
   const rateText = `Rate: 1 USD = ${
     Number.isInteger(fxRate.rate) ? fxRate.rate : fxRate.rate.toFixed(2)
   } LKR (${fxRate.live ? `live rate, ${fxRate.date}` : fxRate.date})`;
+  const [operators, setOperators] = useState([]);
   const [typeFilter, setTypeFilter] = useState("all");
   const [tagFilter, setTagFilter] = useState("all");
   const [sort, setSort] = useState("perGB");
