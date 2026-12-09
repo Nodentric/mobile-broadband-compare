@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   PLANS,
   INDICATIVE,
@@ -13,7 +13,7 @@ import {
 const USE_CASES = [
   { id: "social", label: "Social only", blurb: "Facebook, WhatsApp, TikTok, Instagram" },
   { id: "youtube", label: "YouTube / streaming", blurb: "Video at SD quality is often enough" },
-  { id: "work", label: "Work from home", blurb: "Video calls, email, cloud — needs real anytime data" },
+  { id: "work", label: "Work from home", blurb: "Video calls, email, cloud: needs real anytime data" },
   { id: "gaming", label: "Gaming", blurb: "Low latency matters more than GB; fibre wins" },
   { id: "night", label: "Night use", blurb: "Big downloads after midnight" },
 ];
@@ -48,7 +48,7 @@ const OPERATOR_WORDMARK_CLASS = {
 // public/logo.svg; this inline version is the live header logo.
 function SiteLogo() {
   return (
-    <a className="site-logo" href="/" aria-label="Sri Lanka Data Plans — home">
+    <a className="site-logo" href="/" aria-label="Sri Lanka Data Plans, home">
       <svg className="site-logo-mark" viewBox="0 0 40 40" width="40" height="40" aria-hidden="true">
         <circle cx="32" cy="5" r="3.5" fill="var(--accent)" />
         <rect x="4" y="26" width="8" height="10" rx="2" fill="var(--accent)" opacity="0.35" />
@@ -79,13 +79,85 @@ function OperatorMark({ operator, size = "row" }) {
   return <span className={`op-wordmark ${wordmarkClass || ""}`}>{operator === "Hutch" ? "HUTCH" : operator}</span>;
 }
 
+// Currency: prices are stored in LKR. The viewer can show Rs only, USD
+// only, or both; USD figures are always approximate, converted at the live
+// USD/LKR rate below. Fallback rate 333 LKR per USD, dated 9 Dec 2026,
+// used when the rate fetch fails. Choice persists in localStorage.
+const CURRENCY_KEY = "sldp-currency";
+const CURRENCY_MODES = ["rs", "usd", "both"];
+const FALLBACK_RATE = 333;
+const FALLBACK_RATE_DATE = "9 Dec 2026";
+const RATE_API = "https://open.er-api.com/v6/latest/USD";
+
+function fmtUsd(lkr, rate) {
+  return `$${(lkr / rate).toFixed(2)}`;
+}
+
+function formatRateDate(value) {
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return FALLBACK_RATE_DATE;
+  return d.toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+}
+
+// Renders one LKR amount in the chosen currency mode.
+// Rs: "Rs 1,590". USD: "about $4.77" with the Rs figure smaller beside it,
+// so the rupee price is never hidden. Rs + USD: "Rs 1,590 (about $4.77)".
+// `suffix` (e.g. "/ GB") goes after the whole figure in every mode.
+function Price({ lkr, fx, mainClass, suffix, inline }) {
+  const usd = fmtUsd(lkr, fx.rate);
+  const rs = fmtRs(lkr);
+  const suf = suffix ? ` ${suffix}` : "";
+  if (fx.mode === "usd") {
+    return (
+      <>
+        <span className={mainClass}>
+          about {usd}
+          {suf}
+        </span>
+        {!inline && <span className="price-sub">{rs}{suf}</span>}
+        {inline && (
+          <>
+            {" "}
+            <span className="price-sub-inline">{rs}{suf}</span>
+          </>
+        )}
+      </>
+    );
+  }
+  if (fx.mode === "both") {
+    return (
+      <span className={mainClass}>
+        {rs} <span className="price-note">(about {usd})</span>
+        {suf}
+      </span>
+    );
+  }
+  return (
+    <span className={mainClass}>
+      {rs}
+      {suf}
+    </span>
+  );
+}
+
+// Plain-text version of Price for the WhatsApp share link.
+function sharePrice(lkr, fx) {
+  if (fx.mode === "usd") return `about ${fmtUsd(lkr, fx.rate)} (${fmtRs(lkr)})`;
+  if (fx.mode === "both") return `${fmtRs(lkr)} (about ${fmtUsd(lkr, fx.rate)})`;
+  return fmtRs(lkr);
+}
+
 function statusLabel(p) {
   if (p.status === "verified") return null;
-  if (p.status === "reported") return "Reported — verify";
+  if (p.status === "reported") return "Reported: verify";
   return "Indicative";
 }
 
-function PlanCard({ plan, cheapest }) {
+function PlanCard({ plan, cheapest, fx, perGbUnit }) {
   const per = perGB(plan);
   const monthly = monthlyCost(plan);
   const status = statusLabel(plan);
@@ -98,7 +170,7 @@ function PlanCard({ plan, cheapest }) {
       <div className="plan-main">
         <div className="plan-head">
           <h3 className="plan-name">{plan.name}</h3>
-          {cheapest && <span className="lowest">Lowest Rs / GB</span>}
+          {cheapest && <span className="lowest">Lowest {perGbUnit}</span>}
         </div>
         <p className="plan-data tnum">{plan.dataLabel}</p>
         <details className="plan-details">
@@ -117,15 +189,19 @@ function PlanCard({ plan, cheapest }) {
               </p>
             )}
             {plan.priceExTax && (
-              <p className="plan-meta">ex-tax {fmtRs(plan.priceExTax)} · incl. tax at 23.5%</p>
+              <p className="plan-meta">
+                ex-tax <Price lkr={plan.priceExTax} fx={fx} inline /> · incl. tax at 23.5%
+              </p>
             )}
             {monthly !== plan.price && (
-              <p className="plan-meta">{fmtRs(monthly)} / month</p>
+              <p className="plan-meta">
+                <Price lkr={monthly} fx={fx} inline suffix="/ month" />
+              </p>
             )}
             <p className="plan-source">
               <a href={plan.sourceUrl} target="_blank" rel="noreferrer">
                 Source: {plan.source}
-                {plan.trc ? ` — ${plan.trc}` : ""}
+                {plan.trc ? `, ${plan.trc}` : ""}
               </a>
             </p>
           </div>
@@ -141,8 +217,10 @@ function PlanCard({ plan, cheapest }) {
         <p className="plan-meta">{plan.type} · {plan.validityLabel}</p>
       </div>
       <div className="plan-price tnum">
-        <span className="amount">{fmtRs(plan.price)}</span>
-        {per !== null && <span className="per">{fmtRs(per)} / GB</span>}
+        <Price lkr={plan.price} fx={fx} mainClass="amount" />
+        {per !== null && (
+          <Price lkr={per} fx={fx} mainClass="per" suffix="/ GB" />
+        )}
       </div>
     </article>
   );
@@ -175,7 +253,57 @@ export default function App() {
       .querySelector('meta[name="theme-color"]')
       ?.setAttribute("content", next === "dark" ? "#0f1115" : "#ffffff");
   };
-  const [operators, setOperators] = useState([]);
+  // Currency: Rs, USD, or both, persisted in localStorage. Default Rs.
+  const [currency, setCurrencyState] = useState(() => {
+    try {
+      const saved = localStorage.getItem(CURRENCY_KEY);
+      return CURRENCY_MODES.includes(saved) ? saved : "rs";
+    } catch {
+      return "rs";
+    }
+  });
+  const setCurrency = (value) => {
+    if (!CURRENCY_MODES.includes(value)) return;
+    setCurrencyState(value);
+    try {
+      localStorage.setItem(CURRENCY_KEY, value);
+    } catch {
+      /* storage unavailable, choice still applies for this visit */
+    }
+  };
+  // USD/LKR rate: live from open.er-api.com (no key), falling back to
+  // 333 LKR per USD, dated 9 Dec 2026, when the fetch fails.
+  const [fxRate, setFxRate] = useState({
+    rate: FALLBACK_RATE,
+    date: FALLBACK_RATE_DATE,
+    live: false,
+  });
+  useEffect(() => {
+    let cancelled = false;
+    fetch(RATE_API)
+      .then((r) => r.json())
+      .then((d) => {
+        const rate = d?.rates?.LKR;
+        if (!cancelled && typeof rate === "number" && rate > 0) {
+          setFxRate({
+            rate,
+            date: formatRateDate(d.time_last_update_utc),
+            live: true,
+          });
+        }
+      })
+      .catch(() => {
+        /* keep the fallback rate */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  const fx = { mode: currency, rate: fxRate.rate };
+  const perGbUnit = currency === "usd" ? "$ / GB" : "Rs / GB";
+  const rateText = `Rate: 1 USD = ${
+    Number.isInteger(fxRate.rate) ? fxRate.rate : fxRate.rate.toFixed(2)
+  } LKR (${fxRate.live ? `live rate, ${fxRate.date}` : fxRate.date})`;
   const [typeFilter, setTypeFilter] = useState("all");
   const [tagFilter, setTagFilter] = useState("all");
   const [sort, setSort] = useState("perGB");
@@ -324,9 +452,9 @@ export default function App() {
     }, 80);
   };
 
-  const overBudget =
+  const overBudgetAmount =
     cheapestCalc && monthlyCost(cheapestCalc) > budget
-      ? fmtRs(monthlyCost(cheapestCalc) - budget)
+      ? monthlyCost(cheapestCalc) - budget
       : null;
 
   // WhatsApp share: the calculator's cheapest pick, with a link back to the
@@ -334,19 +462,19 @@ export default function App() {
   // works on Vercel now and on srilankadataplans.com later. No tracking.
   const waShareUrl = cheapestCalc
     ? `https://wa.me/?text=${encodeURIComponent(
-        `My cheapest plan for ${gb} GB a month on Sri Lanka Data Plans: ${cheapestCalc.operator} — ${cheapestCalc.name}, ${fmtRs(cheapestCalc.price)}${
+        `My cheapest plan for ${gb} GB a month on Sri Lanka Data Plans: ${cheapestCalc.operator}: ${cheapestCalc.name}, ${sharePrice(cheapestCalc.price, fx)}${
           monthlyCost(cheapestCalc) !== cheapestCalc.price
-            ? ` (${fmtRs(monthlyCost(cheapestCalc))} / month)`
+            ? ` (${sharePrice(monthlyCost(cheapestCalc), fx)} / month)`
             : ""
         }${
           perGB(cheapestCalc) !== null
-            ? `, ${fmtRs(perGB(cheapestCalc))} / GB`
+            ? `, ${sharePrice(perGB(cheapestCalc), fx)} / GB`
             : ""
         }. Compare plans: ${window.location.origin}/`
       )}`
     : null;
   const waGeneralUrl = `https://wa.me/?text=${encodeURIComponent(
-    `Compare Sri Lanka mobile and broadband plans by Rs per GB — Sri Lanka Data Plans: ${window.location.origin}/`
+    `Compare Sri Lanka mobile and broadband plans by ${perGbUnit}: Sri Lanka Data Plans: ${window.location.origin}/`
   )}`;
 
   return (
@@ -355,15 +483,27 @@ export default function App() {
         <header>
           <div className="header-top">
             <SiteLogo />
-            <button
-              type="button"
-              className="theme-toggle"
-              aria-label={
-                theme === "dark" ? "Switch to light mode" : "Switch to dark mode"
-              }
-              aria-pressed={theme === "dark"}
-              onClick={toggleTheme}
-            >
+            <div className="header-actions">
+              <div className="header-actions-row">
+                <select
+                  className="currency-select"
+                  value={currency}
+                  onChange={(e) => setCurrency(e.target.value)}
+                  aria-label="Show prices in rupees, US dollars, or both"
+                >
+                  <option value="rs">Rs</option>
+                  <option value="usd">USD</option>
+                  <option value="both">Rs + USD</option>
+                </select>
+                <button
+                  type="button"
+                  className="theme-toggle"
+                  aria-label={
+                    theme === "dark" ? "Switch to light mode" : "Switch to dark mode"
+                  }
+                  aria-pressed={theme === "dark"}
+                  onClick={toggleTheme}
+                >
               {theme === "dark" ? (
                 <svg className="icon-sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
                   <circle cx="12" cy="12" r="4" />
@@ -374,7 +514,10 @@ export default function App() {
                   <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />
                 </svg>
               )}
-            </button>
+                </button>
+              </div>
+              <p className="rate-line">{rateText}</p>
+            </div>
           </div>
           <nav className="site-nav" aria-label="Guides">
             <a href="#calculator">Calculator</a>
@@ -382,6 +525,7 @@ export default function App() {
             <a href="/best-fibre-sri-lanka">Best fibre</a>
             <a href="/cheapest-data-plan-sri-lanka">Cheapest data</a>
             <a href="/cheapest-unlimited-data-sri-lanka">Cheapest unlimited</a>
+            <a href="/tourist-sim-sri-lanka">Tourist SIM</a>
             <a href="/about">About</a>
           </nav>
           <div className="header-main">
@@ -473,7 +617,7 @@ export default function App() {
                       <span className="pick-body">
                         <span className="pick-name">
                           <OperatorMark operator={p.operator} />
-                          {OPERATOR_LOGOS[p.operator] ? `${p.operator} — ` : "— "}
+                          {OPERATOR_LOGOS[p.operator] ? `${p.operator}: ` : ": "}
                           {p.name}
                         </span>
                         <span className="pick-detail">
@@ -481,12 +625,12 @@ export default function App() {
                         </span>
                       </span>
                       <span className="pick-price">
-                        <span className="pick-amount">{fmtRs(p.price)} upfront</span>
+                        <Price lkr={p.price} fx={fx} mainClass="pick-amount" suffix="upfront" />
                         {monthlyCost(p) !== p.price && (
-                          <span className="pick-monthly">{fmtRs(monthlyCost(p))} / month</span>
+                          <Price lkr={monthlyCost(p)} fx={fx} mainClass="pick-monthly" suffix="/ month" />
                         )}
                         {perGB(p) !== null && (
-                          <span className="muted small">{fmtRs(perGB(p))} / GB</span>
+                          <Price lkr={perGB(p)} fx={fx} mainClass="muted small" suffix="/ GB" />
                         )}
                       </span>
                       <button
@@ -500,8 +644,8 @@ export default function App() {
                   ))}
                 </ol>
                 <p className="calc-note">
-                  {overBudget
-                    ? `The cheapest plan that covers ${gb} GB is ${overBudget} over your budget.`
+                  {overBudgetAmount !== null
+                    ? <>The cheapest plan that covers {gb} GB is <Price lkr={overBudgetAmount} fx={fx} inline /> over your budget.</>
                     : "Prices are the full amount you pay; a “per month” figure is the upfront price spread over the validity."}
                 </p>
                 {waShareUrl && (
@@ -520,8 +664,8 @@ export default function App() {
                   <summary>How this is calculated</summary>
                   <p>{useCaseBlurb}.</p>
                   <p>We also show the next best plan if it is a bit over your budget.</p>
-                  {useCase === "gaming" && <p>For gaming, fibre usually beats mobile on latency even at a similar price — see the Home Fibre tab.</p>}
-                  {gb >= 100 && <p>At 100 GB or more a month, check Home Fibre unlimited — it is often cheaper per GB than mobile data.</p>}
+                  {useCase === "gaming" && <p>For gaming, fibre usually beats mobile on latency even at a similar price, see the Home Fibre tab.</p>}
+                  {gb >= 100 && <p>At 100 GB or more a month, check Home Fibre unlimited, it is often cheaper per GB than mobile data.</p>}
                   <p>Prices are the full amount you pay; a “per month” figure is the upfront price spread over the validity.</p>
                 </details>
               </>
@@ -569,7 +713,7 @@ export default function App() {
             <label className="field-label">
               <span>Sort by</span>
               <select value={sort} onChange={(e) => changeSort(e.target.value)}>
-                <option value="perGB">Rs / GB, lowest first</option>
+                <option value="perGB">{perGbUnit}, lowest first</option>
                 <option value="price">Total price, lowest first</option>
                 <option value="speed">Speed, fastest first</option>
               </select>
@@ -605,7 +749,7 @@ export default function App() {
         </div>
         <p className="list-head tnum">
           {filtered.length} plans · Sorted by{" "}
-          {sort === "perGB" ? "Rs / GB" : sort === "price" ? "total price" : "speed"}
+          {sort === "perGB" ? perGbUnit : sort === "price" ? "total price" : "speed"}
         </p>
         <p className="showing tnum" aria-live="polite">
           Showing {Math.min(visibleCount, filtered.length)} of {filtered.length} plans
@@ -622,7 +766,7 @@ export default function App() {
             </div>
           ) : (
             visiblePlans.map((p) => (
-              <PlanCard key={p.id} plan={p} cheapest={p.id === cheapestId} />
+              <PlanCard key={p.id} plan={p} cheapest={p.id === cheapestId} fx={fx} perGbUnit={perGbUnit} />
             ))
           )}
         </section>
@@ -649,7 +793,7 @@ export default function App() {
             Prices as of {LAST_CHECKED} · Sources: TRC approved tariffs and the operators&apos; own sites.
           </p>
           <p>
-            © 2026 Sri Lanka Data Plans — Compare mobile and broadband plans in Sri Lanka. Not affiliated with Dialog, Mobitel, Hutch, Airtel or SLT.
+            © 2026 Sri Lanka Data Plans: Compare mobile and broadband plans in Sri Lanka. Not affiliated with Dialog, Mobitel, Hutch, Airtel or SLT.
           </p>
           <nav className="footer-guides" aria-label="Guides">
             <p>Guides</p>
@@ -658,6 +802,7 @@ export default function App() {
               <li><a href="/best-fibre-sri-lanka">Best fibre in Sri Lanka</a></li>
               <li><a href="/cheapest-data-plan-sri-lanka">Cheapest data plan</a></li>
               <li><a href="/cheapest-unlimited-data-sri-lanka">Cheapest unlimited data</a></li>
+              <li><a href="/tourist-sim-sri-lanka">Tourist SIM in Sri Lanka</a></li>
               <li><a href="/about">About Sri Lanka Data Plans</a></li>
             </ul>
           </nav>
@@ -672,27 +817,27 @@ export default function App() {
           <details className="more">
             <summary>About these prices</summary>
             <p>
-              Every plan lists its source — a TRC approved tariff or the
-              operator&apos;s own site. Plans marked “Reported — verify” were
+              Every plan lists its source, a TRC approved tariff or the
+              operator&apos;s own site. Plans marked “Reported: verify” were
               not confirmed against the operator site; confirm the price,
               validity and FUP on the operator&apos;s site or app before you
               buy, and check whether a plan is prepaid-only. “Unlimited”
               plans have a fair-use policy: speeds drop after the FUP
-              threshold shown. “Lowest Rs / GB” marks the cheapest plan per
+              threshold shown. “Lowest {perGbUnit}” marks the cheapest plan per
               GB in the list, not necessarily the cheapest monthly bill.
               This is a comparison, not financial advice.
             </p>
             <p>
-              Fibre prices are advertised ex-tax — the incl-tax bill at
-              23.5% is shown too. Some SLT bills also show a Rs 430 monthly
-              fibre line / voice fee — check your own bill. Dialog Fibre
-              has a Rs 12,500 connection fee incl. tax and a 1-year
+              Fibre prices are advertised ex-tax, the incl-tax bill at
+              23.5% is shown too. Some SLT bills also show a <Price lkr={430} fx={fx} inline /> monthly
+              fibre line / voice fee, check your own bill. Dialog Fibre
+              has a <Price lkr={12500} fx={fx} inline /> connection fee incl. tax and a 1-year
               commitment for new connections. Speeds are best-effort
               maximums, not guaranteed.
             </p>
             {INDICATIVE.map((i) => (
               <p key={i.title}>
-                <strong>{i.title} — indicative only.</strong> {i.text}{" "}
+                <strong>{i.title}: indicative only.</strong> {i.text}{" "}
                 <a href={i.sourceUrl} target="_blank" rel="noreferrer">
                   Check the operator site
                 </a>

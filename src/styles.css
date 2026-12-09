@@ -81,6 +81,35 @@ a { color: inherit; }
 .tnum { font-variant-numeric: tabular-nums; }
 .page { min-height: 100vh; overflow-x: clip; }
 
+/* Currency selector in the header, next to the theme toggle — a small
+   select plus a one-line rate note, right-aligned, wrapping under the
+   logo on narrow screens. Uses the page variables, so it works in both
+   themes. */
+.header-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex: 0 0 auto; }
+.header-actions-row { display: flex; align-items: center; gap: 8px; }
+.currency-select {
+  min-height: 44px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  padding: 8px 10px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.currency-select:hover { background: var(--surface-alt); }
+.rate-line { margin: 0; font-size: 11px; color: var(--dim); text-align: right; }
+
+/* Secondary price text — the Rs figure beside a USD price, and the
+   "(about $X)" note beside a Rs price. Smaller and dimmer than the
+   main figure, in both themes. */
+.price-sub { display: block; font-size: 12px; font-weight: 400; color: var(--dim); }
+.price-sub-inline { font-size: 0.85em; font-weight: 400; color: var(--dim); }
+.price-note { font-weight: 400; color: var(--dim); }
+.plan-price .amount .price-note { font-size: 14px; }
+.plan-price .per .price-note { font-size: 12px; }
+.pick-amount .price-note, .pick-monthly .price-note { font-size: 12px; }
+
 /* Dark-mode toggle in the header — sun/moon SVG, no emoji */
 .header-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 24px; }
 .header-top .site-logo { margin-bottom: 0; }
